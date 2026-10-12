@@ -1,7 +1,7 @@
 import { Handler } from "aws-lambda";
-import { QueryCommand, QueryCommandInput } from "@aws-sdk/lib-dynamodb";
+import { QueryCommand, QueryCommandInput, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { createDDbDocClient, response } from "../shared/util";
-import { MovieCast, MovieCastResponse } from "../shared/types";
+import { Movie, MovieCast, MovieCastResponse } from "../shared/types";
 
 const ddbDocClient = createDDbDocClient();
 
@@ -51,12 +51,29 @@ export const handler: Handler = async (event, context) => {
         },
       };
     }
+
+    let movieFacts;
+    if ("facts" in queryParams && queryParams.facts === "true") {
+      const commandOutput = await ddbDocClient.send(
+        new GetCommand({
+          TableName: process.env.TABLE_NAME,
+          Key: { id: movieId },
+        })
+      );
+      movieFacts = commandOutput.Item as Movie
+    }
+    
     const commandOutput = await ddbDocClient.send(
       new QueryCommand(commandInput)
     );
 
     const body: MovieCastResponse = {
       cast: commandOutput.Items as MovieCast[],
+      movie: movieFacts && {
+        title: movieFacts.title,
+        genre_ids: movieFacts.genre_ids,
+        overview: movieFacts.overview,
+      }
     };
     return response(200, { data: body })
   } catch (error: any) {

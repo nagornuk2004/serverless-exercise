@@ -120,6 +120,7 @@ export class SimpleAppStack extends cdk.Stack {
         timeout: cdk.Duration.seconds(10),
         memorySize: 128,
         environment: {
+          TABLE_NAME: moviesTable.tableName,
           CAST_TABLE_NAME: movieCastsTable.tableName,
           REGION: cdk.Aws.REGION,
         },
@@ -135,7 +136,8 @@ export class SimpleAppStack extends cdk.Stack {
 
     moviesTable.grantReadData(getMovieByIdFn)
     moviesTable.grantReadData(getAllMoviesFn)
-    movieCastsTable.grantReadData(getMovieCastMembersFn);
+    moviesTable.grantReadData(getMovieCastMembersFn)
+    movieCastsTable.grantReadData(getMovieCastMembersFn)
 
     new cdk.CfnOutput(this, "Get Movie Function Url", { value: getMovieByIdURL.url });
     new cdk.CfnOutput(this, "Get All Movies Function Url", { value: getAllMoviesURL.url });
