@@ -12,22 +12,7 @@ import { Construct } from 'constructs';
 export class RestAPIStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
-
-    const simpleFn = new lambdanode.NodejsFunction(this, "SimpleFn", {
-      architecture: lambda.Architecture.ARM_64,
-      runtime: lambda.Runtime.NODEJS_22_X,
-      entry: `${__dirname}/../lambdas/simple.ts`,
-      timeout: cdk.Duration.seconds(10),
-      memorySize: 128,
-    });
-
-    const simpleFnURL = simpleFn.addFunctionUrl({
-      authType: lambda.FunctionUrlAuthType.AWS_IAM,
-      cors: {
-        allowedOrigins: ["*"],
-      },
-    });
-
+    
     const moviesTable = new dynamodb.Table(this, "MoviesTable", {
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       partitionKey: { name: "id", type: dynamodb.AttributeType.NUMBER },
@@ -85,41 +70,16 @@ export class RestAPIStack extends cdk.Stack {
 
     const getMovieByIdFn = appFn("GetMovieByIdFn", "getMovieById.ts");
 
-    const getMovieByIdURL = getMovieByIdFn.addFunctionUrl({
-      authType: lambda.FunctionUrlAuthType.NONE,
-      cors: {
-        allowedOrigins: ["*"],
-      },
-    });
-
     const getAllMoviesFn = appFn("getAllMoviesFn", "getAllMovies.ts");
-
-    const getAllMoviesURL = getAllMoviesFn.addFunctionUrl({
-      authType: lambda.FunctionUrlAuthType.NONE,
-      cors: {
-        allowedOrigins: ["*"],
-      },
-    });
 
     const getMovieCastMembersFn = appFn("GetMovieCastFn", "getMovieCastMembers.ts", {
       CAST_TABLE_NAME: movieCastsTable.tableName,
-    });
-
-    const getMovieCastMembersURL = getMovieCastMembersFn.addFunctionUrl({
-      authType: lambda.FunctionUrlAuthType.NONE,
-      cors: {
-        allowedOrigins: ["*"],
-      },
     });
 
     moviesTable.grantReadData(getMovieByIdFn)
     moviesTable.grantReadData(getAllMoviesFn)
     moviesTable.grantReadData(getMovieCastMembersFn)
     movieCastsTable.grantReadData(getMovieCastMembersFn)
-
-    new cdk.CfnOutput(this, "Get Movie Function Url", { value: getMovieByIdURL.url });
-    new cdk.CfnOutput(this, "Get All Movies Function Url", { value: getAllMoviesURL.url });
-    new cdk.CfnOutput(this, "Get Movie Cast Url", { value: getMovieCastMembersURL.url });
 
     // REST API 
 
