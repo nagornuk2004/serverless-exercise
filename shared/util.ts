@@ -1,10 +1,14 @@
-import { marshall, marshallOptions, unmarshallOptions } from "@aws-sdk/util-dynamodb";
+import {
+  marshall,
+  marshallOptions,
+  unmarshallOptions,
+} from "@aws-sdk/util-dynamodb";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { Movie, MovieCast } from "./types";
 import { APIGatewayProxyResult } from "aws-lambda";
 
-type Entity = Movie | MovieCast;  // NEW
+type Entity = Movie | MovieCast; // NEW
 export const generateItem = (entity: Entity) => {
   return {
     PutRequest: {
@@ -21,16 +25,17 @@ export const generateBatch = (data: Entity[]) => {
 
 export function createDDbDocClient() {
   const ddbClient = new DynamoDBClient({ region: process.env.REGION });
-  const marshall : marshallOptions = {
+  const marshall: marshallOptions = {
     convertEmptyValues: true,
     removeUndefinedValues: true,
     convertClassInstanceToMap: true,
   };
-  const unmarshall:  unmarshallOptions = {
+  const unmarshall: unmarshallOptions = {
     wrapNumbers: false,
   };
   return DynamoDBDocumentClient.from(ddbClient, {
-    marshallOptions: marshall, unmarshallOptions: unmarshall
+    marshallOptions: marshall,
+    unmarshallOptions: unmarshall,
   });
 }
 
@@ -40,7 +45,7 @@ export const response = (
   headers: Record<string, string> = {},
 ): APIGatewayProxyResult => ({
   statusCode,
-  headers: { 'content-type': 'application/json', ...headers },
+  headers: { "content-type": "application/json", ...headers },
   body: JSON.stringify(body),
 });
 

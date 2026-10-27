@@ -9,7 +9,7 @@
     "watch": "tsc -w",
     "cdk": "cdk"
   },
- "devDependencies": {
+  "devDependencies": {
     "@types/aws-lambda": "^8.10.145",
     "@types/node": "22.7.4",
     "@types/jest": "30.0.0",

@@ -3,7 +3,11 @@ import {
   APIGatewayProxyEvent,
   APIGatewayProxyResult,
 } from "aws-lambda";
-import { QueryCommand, QueryCommandInput, GetCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  QueryCommand,
+  QueryCommandInput,
+  GetCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { MovieCast, MovieCastResponse } from "../shared/types";
 import { createDDbDocClient, response, parseId } from "../shared/util";
 
@@ -11,7 +15,7 @@ const ddbDocClient = createDDbDocClient();
 
 export const handler: APIGatewayProxyHandler = async (
   event: APIGatewayProxyEvent,
-  context
+  context,
 ): Promise<APIGatewayProxyResult> => {
   try {
     console.log("Event: ", JSON.stringify(event));
@@ -48,9 +52,9 @@ export const handler: APIGatewayProxyHandler = async (
       };
     }
     const commandOutput = await ddbDocClient.send(
-      new QueryCommand(commandInput)
+      new QueryCommand(commandInput),
     );
-    if (!commandOutput.Items || commandOutput.Items.length === 0 ) {
+    if (!commandOutput.Items || commandOutput.Items.length === 0) {
       return response(404, { message: `No data for movie ${movieId}` });
     }
     let result: MovieCastResponse = {
@@ -62,7 +66,7 @@ export const handler: APIGatewayProxyHandler = async (
         new GetCommand({
           TableName: process.env.TABLE_NAME,
           Key: { id: movieId },
-        })
+        }),
       );
       result = {
         ...result,
@@ -76,6 +80,6 @@ export const handler: APIGatewayProxyHandler = async (
     return response(200, result);
   } catch (error: any) {
     console.log(JSON.stringify(error));
-    return response(500, { message: 'Internal server error' });
+    return response(500, { message: "Internal server error" });
   }
 };

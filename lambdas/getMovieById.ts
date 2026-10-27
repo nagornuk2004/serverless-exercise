@@ -11,7 +11,7 @@ const ddbDocClient = createDDbDocClient();
 
 export const handler: APIGatewayProxyHandler = async (
   event: APIGatewayProxyEvent,
-  context
+  context,
 ): Promise<APIGatewayProxyResult> => {
   try {
     console.log("Event: ", JSON.stringify(event));
@@ -23,7 +23,7 @@ export const handler: APIGatewayProxyHandler = async (
       new GetCommand({
         TableName: process.env.TABLE_NAME,
         Key: { id: movieId },
-      })
+      }),
     );
     console.log("GetCommand response: ", commandOutput);
     if (!commandOutput.Item) {
@@ -35,6 +35,6 @@ export const handler: APIGatewayProxyHandler = async (
     return response(200, body);
   } catch (error: any) {
     console.log(JSON.stringify(error));
-    return response(500, { message: 'Internal server error' });
+    return response(500, { message: "Internal server error" });
   }
 };

@@ -1,18 +1,18 @@
-import * as cdk from 'aws-cdk-lib';
-import * as lambdanode from 'aws-cdk-lib/aws-lambda-nodejs';
-import * as lambda from 'aws-cdk-lib/aws-lambda';
+import * as cdk from "aws-cdk-lib";
+import * as lambdanode from "aws-cdk-lib/aws-lambda-nodejs";
+import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as custom from "aws-cdk-lib/custom-resources";
 import * as apig from "aws-cdk-lib/aws-apigateway";
 import { generateBatch } from "../shared/util";
 import { movies, movieCasts } from "../seed/movies";
 
-import { Construct } from 'constructs';
+import { Construct } from "constructs";
 
 export class RestAPIStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
-    
+
     const moviesTable = new dynamodb.Table(this, "MoviesTable", {
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       partitionKey: { name: "id", type: dynamodb.AttributeType.NUMBER },
@@ -40,20 +40,20 @@ export class RestAPIStack extends cdk.Stack {
         parameters: {
           RequestItems: {
             [moviesTable.tableName]: generateBatch(movies),
-            [movieCastsTable.tableName]: generateBatch(movieCasts),  // Added
+            [movieCastsTable.tableName]: generateBatch(movieCasts), // Added
           },
         },
         physicalResourceId: custom.PhysicalResourceId.of("moviesddbInitData"), //.of(Date.now().toString()),
       },
       policy: custom.AwsCustomResourcePolicy.fromSdkCalls({
-        resources: [moviesTable.tableArn, movieCastsTable.tableArn],  // Includes movie cast
+        resources: [moviesTable.tableArn, movieCastsTable.tableArn], // Includes movie cast
       }),
     });
 
     const appFn = (
       name: string,
       entry: string,
-      environment: Record<string, string> = {}
+      environment: Record<string, string> = {},
     ) =>
       new lambdanode.NodejsFunction(this, name, {
         architecture: lambda.Architecture.ARM_64,
@@ -72,16 +72,20 @@ export class RestAPIStack extends cdk.Stack {
 
     const getAllMoviesFn = appFn("getAllMoviesFn", "getAllMovies.ts");
 
-    const getMovieCastMembersFn = appFn("GetMovieCastFn", "getMovieCastMembers.ts", {
-      CAST_TABLE_NAME: movieCastsTable.tableName,
-    });
+    const getMovieCastMembersFn = appFn(
+      "GetMovieCastFn",
+      "getMovieCastMembers.ts",
+      {
+        CAST_TABLE_NAME: movieCastsTable.tableName,
+      },
+    );
 
-    moviesTable.grantReadData(getMovieByIdFn)
-    moviesTable.grantReadData(getAllMoviesFn)
-    moviesTable.grantReadData(getMovieCastMembersFn)
-    movieCastsTable.grantReadData(getMovieCastMembersFn)
+    moviesTable.grantReadData(getMovieByIdFn);
+    moviesTable.grantReadData(getAllMoviesFn);
+    moviesTable.grantReadData(getMovieCastMembersFn);
+    movieCastsTable.grantReadData(getMovieCastMembersFn);
 
-    // REST API 
+    // REST API
 
     const api = new apig.RestApi(this, "MoviesAPI", {
       description: "Movies API",
@@ -102,8 +106,7 @@ export class RestAPIStack extends cdk.Stack {
     const movieCastEndpoint = movieEndpoint.addResource("cast");
     movieCastEndpoint.addMethod(
       "GET",
-      new apig.LambdaIntegration(getMovieCastMembersFn)
+      new apig.LambdaIntegration(getMovieCastMembersFn),
     );
   }
 }
-

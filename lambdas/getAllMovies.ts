@@ -9,12 +9,12 @@ export const handler: Handler = async (event, context) => {
   try {
     const commandOutput = await ddbDocClient.send(
       new ScanCommand({
-        TableName: process.env.TABLE_NAME
-      })
+        TableName: process.env.TABLE_NAME,
+      }),
     );
 
     const body = {
-      data: commandOutput.Items
+      data: commandOutput.Items,
     };
 
     // Return Response
