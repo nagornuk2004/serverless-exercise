@@ -64,21 +64,25 @@ export class RestAPIStack extends cdk.Stack {
       }),
     });
 
-    const getMovieByIdFn = new lambdanode.NodejsFunction(
-      this,
-      "GetMovieByIdFn",
-      {
+    const appFn = (
+      name: string,
+      entry: string,
+      environment: Record<string, string> = {}
+    ) =>
+      new lambdanode.NodejsFunction(this, name, {
         architecture: lambda.Architecture.ARM_64,
         runtime: lambda.Runtime.NODEJS_22_X,
-        entry: `${__dirname}/../lambdas/getMovieById.ts`,
+        entry: `${__dirname}/../lambdas/${entry}`,
         timeout: cdk.Duration.seconds(10),
         memorySize: 128,
         environment: {
           TABLE_NAME: moviesTable.tableName,
-          REGION: cdk.Aws.REGION,
+          REGION: this.region,
+          ...environment,
         },
-      }
-    );
+      });
+
+    const getMovieByIdFn = appFn("GetMovieByIdFn", "getMovieById.ts");
 
     const getMovieByIdURL = getMovieByIdFn.addFunctionUrl({
       authType: lambda.FunctionUrlAuthType.NONE,
@@ -87,21 +91,7 @@ export class RestAPIStack extends cdk.Stack {
       },
     });
 
-    const getAllMoviesFn = new lambdanode.NodejsFunction(
-      this,
-      "getAllMoviesFn",
-      {
-        architecture: lambda.Architecture.ARM_64,
-        runtime: lambda.Runtime.NODEJS_22_X,
-        entry: `${__dirname}/../lambdas/getAllMovies.ts`,
-        timeout: cdk.Duration.seconds(10),
-        memorySize: 128,
-        environment: {
-          TABLE_NAME: moviesTable.tableName,
-          REGION: cdk.Aws.REGION,
-        },
-      }
-    );
+    const getAllMoviesFn = appFn("getAllMoviesFn", "getAllMovies.ts");
 
     const getAllMoviesURL = getAllMoviesFn.addFunctionUrl({
       authType: lambda.FunctionUrlAuthType.NONE,
@@ -110,22 +100,9 @@ export class RestAPIStack extends cdk.Stack {
       },
     });
 
-    const getMovieCastMembersFn = new lambdanode.NodejsFunction(
-      this,
-      "GetCastMemberFn",
-      {
-        architecture: lambda.Architecture.ARM_64,
-        runtime: lambda.Runtime.NODEJS_22_X,
-        entry: `${__dirname}/../lambdas/getMovieCastMembers.ts`,
-        timeout: cdk.Duration.seconds(10),
-        memorySize: 128,
-        environment: {
-          TABLE_NAME: moviesTable.tableName,
-          CAST_TABLE_NAME: movieCastsTable.tableName,
-          REGION: cdk.Aws.REGION,
-        },
-      }
-    );
+    const getMovieCastMembersFn = appFn("GetMovieCastFn", "getMovieCastMembers.ts", {
+      CAST_TABLE_NAME: movieCastsTable.tableName,
+    });
 
     const getMovieCastMembersURL = getMovieCastMembersFn.addFunctionUrl({
       authType: lambda.FunctionUrlAuthType.NONE,
