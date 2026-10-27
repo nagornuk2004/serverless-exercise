@@ -80,10 +80,16 @@ export class RestAPIStack extends cdk.Stack {
       },
     );
 
+    const addCastMemberFn = appFn("AddCastMember", "addCastMember.ts", {
+      CAST_TABLE_NAME: movieCastsTable.tableName,
+    });
+
     moviesTable.grantReadData(getMovieByIdFn);
     moviesTable.grantReadData(getAllMoviesFn);
     moviesTable.grantReadData(getMovieCastMembersFn);
     movieCastsTable.grantReadData(getMovieCastMembersFn);
+    moviesTable.grantReadData(addCastMemberFn);
+    movieCastsTable.grantReadWriteData(addCastMemberFn);
 
     // REST API
 
@@ -108,5 +114,11 @@ export class RestAPIStack extends cdk.Stack {
       "GET",
       new apig.LambdaIntegration(getMovieCastMembersFn),
     );
+    moviesEndpoint
+      .addResource("cast")
+      .addMethod(
+        "POST",
+        new apig.LambdaIntegration(addCastMemberFn, { proxy: true }),
+      );
   }
 }

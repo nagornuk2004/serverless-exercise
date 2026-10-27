@@ -6,7 +6,7 @@ import {
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { Movie, MovieCast } from "./types";
-import { APIGatewayProxyResult } from "aws-lambda";
+import { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 
 type Entity = Movie | MovieCast; // NEW
 export const generateItem = (entity: Entity) => {
@@ -38,6 +38,25 @@ export function createDDbDocClient() {
     unmarshallOptions: unmarshall,
   });
 }
+
+export const isResponse = (value: object): value is APIGatewayProxyResult =>
+  "statusCode" in value;
+
+// Parses a JSON object request body, or returns a 400 response.
+export const parseJsonObject = (
+  event: APIGatewayProxyEvent,
+): Record<string, unknown> | APIGatewayProxyResult => {
+  let body: unknown;
+  try {
+    body = JSON.parse(event.body ?? "{}");
+  } catch {
+    return response(400, { message: "Request body must be valid JSON" });
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return response(400, { message: "Request body must be a JSON object" });
+  }
+  return body as Record<string, unknown>;
+};
 
 export const response = (
   statusCode: number,
