@@ -5,7 +5,7 @@ import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as custom from "aws-cdk-lib/custom-resources";
 import * as apig from "aws-cdk-lib/aws-apigateway";
 import { generateBatch } from "../shared/util";
-import { products, orders } from "../seed/store";
+import { products } from "../seed/store";
 
 import { Construct } from "constructs";
 
@@ -38,7 +38,6 @@ export class ServerlessStack extends cdk.Stack {
         parameters: {
           RequestItems: {
             [productsTable.tableName]: generateBatch(products),
-            [ordersTable.tableName]: generateBatch(orders),
           },
         },
         physicalResourceId: custom.PhysicalResourceId.of("storeddbInitData"),

@@ -37,7 +37,7 @@ export const handler: APIGatewayProxyHandler = async (
         ],
       }),
     );
-    return response(201, { message: "Order added", data: body });
+    return response(201, { message: "Product added", data: body });
   } catch (error: any) {
     console.log(JSON.stringify(error));
     return response(500, error as Error);
