@@ -5,7 +5,10 @@ import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as custom from "aws-cdk-lib/custom-resources";
 import * as apig from "aws-cdk-lib/aws-apigateway";
 import * as sqs from "aws-cdk-lib/aws-sqs";
+import * as sns from "aws-cdk-lib/aws-sns";
+import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
 import * as events from "aws-cdk-lib/aws-lambda-event-sources";
+import * as s3 from "aws-cdk-lib/aws-s3";
 import { generateBatch } from "../shared/util";
 import { products } from "../seed/store";
 
@@ -60,6 +63,12 @@ export class ServerlessStack extends cdk.Stack {
       maxBatchingWindow: cdk.Duration.seconds(5),
     });
 
+    // Topics
+
+    const newReceiptTopic = new sns.Topic(this, "NewReceiptTopic", {
+      displayName: "New receipt topic",
+    });
+
     // Lambdas
 
     const appFn = (name: string, entry: string, environment: Record<string, string> = {}) =>
@@ -87,7 +96,9 @@ export class ServerlessStack extends cdk.Stack {
     const createOrderFn = appFn("CreateOrder", "createOrder.ts", {
       ORDER_QUEUE: orderProcessingQueue.queueUrl,
     });
-    const processOrderFn = appFn("ProcessOrder", "processOrder.ts");
+    const processOrderFn = appFn("ProcessOrder", "processOrder.ts", {
+      RECEIPT_TOPIC_ARN: newReceiptTopic.topicArn,
+    });
 
     ordersTable.grantReadData(getAllOrdersFn);
     ordersTable.grantReadWriteData(processOrderFn);
@@ -95,6 +106,25 @@ export class ServerlessStack extends cdk.Stack {
     orderProcessingQueue.grantSendMessages(createOrderFn);
 
     processOrderFn.addEventSource(processOrderEvenSource);
+
+    newReceiptTopic.grantPublish(processOrderFn);
+
+    // Bucket
+
+    const receiptsBucket = new s3.Bucket(this, "receipts", {
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+      publicReadAccess: false,
+    });
+
+    // More Lambdas
+
+    const storeReceiptFn = appFn("StoreReceipt", "storeReceipt.ts", {
+      BUCKET_NAME: receiptsBucket.bucketName,
+    });
+
+    newReceiptTopic.addSubscription(new subs.LambdaSubscription(storeReceiptFn));
+    receiptsBucket.grantWrite(storeReceiptFn);
 
     // REST API
 

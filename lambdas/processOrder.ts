@@ -2,6 +2,9 @@ import { SQSHandler } from "aws-lambda";
 import { TransactWriteCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { createDDbDocClient } from "../shared/util";
 import { Order, Product } from "../shared/types";
+import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
+
+const snsClient = new SNSClient();
 
 const ddbDocClient = createDDbDocClient();
 
@@ -39,6 +42,12 @@ export const handler: SQSHandler = async (event) => {
               },
             },
           ],
+        }),
+      );
+      await snsClient.send(
+        new PublishCommand({
+          TopicArn: process.env.RECEIPT_TOPIC_ARN,
+          Message: JSON.stringify(order),
         }),
       );
     } catch (error: any) {
