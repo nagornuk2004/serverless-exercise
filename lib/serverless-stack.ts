@@ -68,8 +68,14 @@ export class ServerlessStack extends cdk.Stack {
     const createProductFn = appFn("CreateProduct", "createProduct.ts");
 
     productsTable.grantReadData(getAllProductsFn);
-    productsTable.grantReadData(createProductFn);
     productsTable.grantReadWriteData(createProductFn);
+
+    const getAllOrdersFn = appFn("GetAllOrders", "getAllOrders.ts");
+    const createOrderFn = appFn("CreateOrder", "createOrder.ts");
+
+    ordersTable.grantReadData(getAllOrdersFn);
+    productsTable.grantReadData(createOrderFn);
+    ordersTable.grantReadWriteData(createOrderFn);
 
     // REST API
 
@@ -89,5 +95,9 @@ export class ServerlessStack extends cdk.Stack {
     const productsEndpoint = api.root.addResource("products");
     productsEndpoint.addMethod("POST", new apig.LambdaIntegration(createProductFn, { proxy: true }));
     productsEndpoint.addMethod("GET", new apig.LambdaIntegration(getAllProductsFn, { proxy: true }));
+
+    const ordersEndpoint = api.root.addResource("orders");
+    ordersEndpoint.addMethod("POST", new apig.LambdaIntegration(createOrderFn, { proxy: true }));
+    ordersEndpoint.addMethod("GET", new apig.LambdaIntegration(getAllOrdersFn, { proxy: true }));
   }
 }
