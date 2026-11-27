@@ -4,6 +4,8 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as custom from "aws-cdk-lib/custom-resources";
 import * as apig from "aws-cdk-lib/aws-apigateway";
+import * as sqs from "aws-cdk-lib/aws-sqs";
+import * as events from "aws-cdk-lib/aws-lambda-event-sources";
 import { generateBatch } from "../shared/util";
 import { products } from "../seed/store";
 
@@ -47,6 +49,17 @@ export class ServerlessStack extends cdk.Stack {
       }),
     });
 
+    // Queues
+
+    const orderProcessingQueue = new sqs.Queue(this, "orderProcessingQueue", {
+      receiveMessageWaitTime: cdk.Duration.seconds(5),
+    });
+
+    const processOrderEvenSource = new events.SqsEventSource(orderProcessingQueue, {
+      batchSize: 5,
+      maxBatchingWindow: cdk.Duration.seconds(5),
+    });
+
     // Lambdas
 
     const appFn = (name: string, entry: string, environment: Record<string, string> = {}) =>
@@ -71,11 +84,17 @@ export class ServerlessStack extends cdk.Stack {
     productsTable.grantReadWriteData(createProductFn);
 
     const getAllOrdersFn = appFn("GetAllOrders", "getAllOrders.ts");
-    const createOrderFn = appFn("CreateOrder", "createOrder.ts");
+    const createOrderFn = appFn("CreateOrder", "createOrder.ts", {
+      ORDER_QUEUE: orderProcessingQueue.queueUrl,
+    });
+    const processOrderFn = appFn("ProcessOrder", "processOrder.ts");
 
     ordersTable.grantReadData(getAllOrdersFn);
-    productsTable.grantReadData(createOrderFn);
-    ordersTable.grantReadWriteData(createOrderFn);
+    ordersTable.grantReadWriteData(processOrderFn);
+    productsTable.grantReadData(processOrderFn);
+    orderProcessingQueue.grantSendMessages(createOrderFn);
+
+    processOrderFn.addEventSource(processOrderEvenSource);
 
     // REST API
 
