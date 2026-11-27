@@ -1,14 +1,10 @@
-import {
-  marshall,
-  marshallOptions,
-  unmarshallOptions,
-} from "@aws-sdk/util-dynamodb";
+import { marshall, marshallOptions, unmarshallOptions } from "@aws-sdk/util-dynamodb";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { Movie, MovieCast } from "./types";
+import { Product, Order } from "./types";
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 
-type Entity = Movie | MovieCast; // NEW
+type Entity = Product | Order;
 export const generateItem = (entity: Entity) => {
   return {
     PutRequest: {
@@ -39,8 +35,7 @@ export function createDDbDocClient() {
   });
 }
 
-export const isResponse = (value: object): value is APIGatewayProxyResult =>
-  "statusCode" in value;
+export const isResponse = (value: object): value is APIGatewayProxyResult => "statusCode" in value;
 
 // Parses a JSON object request body, or returns a 400 response.
 export const parseJsonObject = (

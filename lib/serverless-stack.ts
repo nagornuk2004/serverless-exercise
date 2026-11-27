@@ -1,0 +1,94 @@
+import * as cdk from "aws-cdk-lib";
+import * as lambdanode from "aws-cdk-lib/aws-lambda-nodejs";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import * as custom from "aws-cdk-lib/custom-resources";
+import * as apig from "aws-cdk-lib/aws-apigateway";
+import { generateBatch } from "../shared/util";
+import { products, orders } from "../seed/store";
+
+import { Construct } from "constructs";
+
+export class ServerlessStack extends cdk.Stack {
+  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+    super(scope, id, props);
+
+    // Tables
+
+    const productsTable = new dynamodb.Table(this, "ProductsTable", {
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      partitionKey: { name: "id", type: dynamodb.AttributeType.NUMBER },
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      tableName: "Products",
+    });
+
+    const ordersTable = new dynamodb.Table(this, "OrdersTable", {
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      partitionKey: { name: "id", type: dynamodb.AttributeType.NUMBER },
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      tableName: "Orders",
+    });
+
+    // Initial Entries
+
+    new custom.AwsCustomResource(this, "storeddbInitData", {
+      onCreate: {
+        service: "DynamoDB",
+        action: "batchWriteItem",
+        parameters: {
+          RequestItems: {
+            [productsTable.tableName]: generateBatch(products),
+            [ordersTable.tableName]: generateBatch(orders),
+          },
+        },
+        physicalResourceId: custom.PhysicalResourceId.of("storeddbInitData"),
+      },
+      policy: custom.AwsCustomResourcePolicy.fromSdkCalls({
+        resources: [productsTable.tableArn, ordersTable.tableArn],
+      }),
+    });
+
+    // Lambdas
+
+    const appFn = (name: string, entry: string, environment: Record<string, string> = {}) =>
+      new lambdanode.NodejsFunction(this, name, {
+        architecture: lambda.Architecture.ARM_64,
+        runtime: lambda.Runtime.NODEJS_22_X,
+        entry: `${__dirname}/../lambdas/${entry}`,
+        timeout: cdk.Duration.seconds(10),
+        memorySize: 128,
+        environment: {
+          PRODUCTS_TABLE_NAME: productsTable.tableName,
+          ORDER_TABLE_NAME: ordersTable.tableName,
+          REGION: this.region,
+          ...environment,
+        },
+      });
+
+    const getAllProductsFn = appFn("GetAllProducts", "getAllProducts.ts");
+    const createProductFn = appFn("CreateProduct", "createProduct.ts");
+
+    productsTable.grantReadData(getAllProductsFn);
+    productsTable.grantReadData(createProductFn);
+    productsTable.grantReadWriteData(createProductFn);
+
+    // REST API
+
+    const api = new apig.RestApi(this, "StoreAPI", {
+      description: "Store API",
+      deployOptions: {
+        stageName: "dev",
+      },
+      // 👇 enable CORS
+      defaultCorsPreflightOptions: {
+        allowHeaders: ["Content-Type", "X-Amz-Date"],
+        allowMethods: ["OPTIONS", "GET", "POST", "PUT", "PATCH", "DELETE"],
+        allowOrigins: ["*"],
+      },
+    });
+
+    const productsEndpoint = api.root.addResource("products");
+    productsEndpoint.addMethod("POST", new apig.LambdaIntegration(createProductFn, { proxy: true }));
+    productsEndpoint.addMethod("GET", new apig.LambdaIntegration(getAllProductsFn, { proxy: true }));
+  }
+}
