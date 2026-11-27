@@ -14,6 +14,6 @@ export type Order = {
   id: number;
   orderItems: OrderItem[];
   status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
-  totalPrice: number;
+  totalPrice?: number;
   createdAt: string;
 };
