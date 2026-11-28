@@ -8,3 +8,5 @@ cdk.out
 
 response.json
 *.schema.json
+
+env.ts

@@ -9,10 +9,12 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
 import * as events from "aws-cdk-lib/aws-lambda-event-sources";
 import * as s3 from "aws-cdk-lib/aws-s3";
+import * as iam from "aws-cdk-lib/aws-iam";
 import { generateBatch } from "../shared/util";
 import { products } from "../seed/store";
 
 import { Construct } from "constructs";
+import { SES_SENDER_EMAIL } from "../env";
 
 export class ServerlessStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -125,6 +127,19 @@ export class ServerlessStack extends cdk.Stack {
 
     newReceiptTopic.addSubscription(new subs.LambdaSubscription(storeReceiptFn));
     receiptsBucket.grantWrite(storeReceiptFn);
+
+    const sendReceiptFn = appFn("SendReceipt", "sendReceipt.ts", {
+      SENDER_EMAIL: SES_SENDER_EMAIL,
+    });
+
+    newReceiptTopic.addSubscription(new subs.LambdaSubscription(sendReceiptFn));
+    sendReceiptFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        effect: iam.Effect.ALLOW,
+        actions: ["ses:SendEmail", "ses:SendRawEmail", "ses:SendTemplatedEmail"],
+        resources: ["*"],
+      }),
+    );
 
     // REST API
 
