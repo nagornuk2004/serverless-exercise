@@ -10,3 +10,4 @@ response.json
 *.schema.json
 
 env.ts
+diagram/.$*
