@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-`aws` and `npm` must be installed.
+`aws`, `npm` and `cdk` must be installed.
 
 ## Instructions
 
