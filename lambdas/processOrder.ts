@@ -1,4 +1,4 @@
-import { SQSHandler } from "aws-lambda";
+import { SQSBatchItemFailure, SQSHandler } from "aws-lambda";
 import { TransactWriteCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { createDDbDocClient } from "../shared/util";
 import { Order, Product } from "../shared/types";
@@ -10,6 +10,7 @@ const ddbDocClient = createDDbDocClient();
 
 export const handler: SQSHandler = async (event) => {
   console.log("Event ", JSON.stringify(event));
+  const batchItemFailures: SQSBatchItemFailure[] = [];
   for (const record of event.Records) {
     const order = JSON.parse(record.body) as Order;
     let totalPrice = 0;
@@ -52,6 +53,8 @@ export const handler: SQSHandler = async (event) => {
       );
     } catch (error: any) {
       console.log(JSON.stringify(error));
+      batchItemFailures.push({ itemIdentifier: record.messageId });
     }
   }
+  return { batchItemFailures };
 };

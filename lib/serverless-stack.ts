@@ -56,11 +56,25 @@ export class ServerlessStack extends cdk.Stack {
 
     // Queues
 
-    const orderProcessingQueue = new sqs.Queue(this, "orderProcessingQueue", {
+    const failedOrderQueue = new sqs.Queue(this, "failedOrderQueue", {
       receiveMessageWaitTime: cdk.Duration.seconds(5),
     });
 
+    const orderProcessingQueue = new sqs.Queue(this, "orderProcessingQueue", {
+      receiveMessageWaitTime: cdk.Duration.seconds(5),
+      deadLetterQueue: {
+        queue: failedOrderQueue,
+        maxReceiveCount: 1,
+      },
+    });
+
     const processOrderEvenSource = new events.SqsEventSource(orderProcessingQueue, {
+      batchSize: 5,
+      maxBatchingWindow: cdk.Duration.seconds(5),
+      reportBatchItemFailures: true,
+    });
+
+    const logFailedOrderSource = new events.SqsEventSource(failedOrderQueue, {
       batchSize: 5,
       maxBatchingWindow: cdk.Duration.seconds(5),
     });
@@ -110,6 +124,10 @@ export class ServerlessStack extends cdk.Stack {
     processOrderFn.addEventSource(processOrderEvenSource);
 
     newReceiptTopic.grantPublish(processOrderFn);
+
+    const logFailedOrderFn = appFn("LogFailedOrder", "logFailedOrder.ts");
+
+    logFailedOrderFn.addEventSource(logFailedOrderSource);
 
     // Bucket
 
