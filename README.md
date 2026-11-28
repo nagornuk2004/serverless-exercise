@@ -1,14 +1,22 @@
-# Welcome to your CDK TypeScript project
+# Cloud Computing Lab - Serverless Stack
 
-This is a blank project for CDK development with TypeScript.
+## Prerequisites
 
-The `cdk.json` file tells the CDK Toolkit how to execute your app.
+`aws` and `npm` must be installed.
 
-## Useful commands
+## Instructions
 
-* `npm run build`   type-check the project
-* `npm run watch`   watch for changes and type-check
-* `npm run test`    perform the jest unit tests
-* `npx cdk deploy`  deploy this stack to your default AWS account/region
-* `npx cdk diff`    compare deployed stack with current state
-* `npx cdk synth`   emits the synthesized CloudFormation template
+Ensure you have `aws` CLI authenticated with your AWS account.
+
+Clone the repository, and create `env.ts` in root with your account details and region:
+```ts
+export const SES_SENDER_EMAIL = "*your email*";
+export const ACCOUNT = "*your AWS account ID*";
+export const REGION = "*your preferred region*";
+```
+
+Run `npm install` and `npm run schema` to generate JSON schema for payload validation.
+
+Run `cdk deploy` (or `cdk deploy --require-approval never` to automatically skip permission prompts).
+
+After it is deployed successfully, it prints out the API endpoint, which you can use in Bruno or another web API tool to send requests to the stack's gateway.
